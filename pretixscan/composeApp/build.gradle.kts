@@ -203,7 +203,7 @@ compose.desktop {
 findProperty("appImageDir")?.toString()?.takeIf { it.isNotBlank() }?.let { appImageDir ->
     afterEvaluate {
         tasks.named<AbstractJPackageTask>("packageMsi") {
-            appImage.set(file(appImageDir))
+            appImage.set(file(appImageDir).parentFile)
         }
     }
 }
