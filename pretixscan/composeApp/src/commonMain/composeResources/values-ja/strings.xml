@@ -118,4 +118,7 @@
     <string name="pref_unpaid_ask_summary">チェックインリストに保留中の注文が含まれるように設定された場合、この設定はそれらがチェックインされる前に問い合わせられるかどうかを制御します。</string>
     <string name="question_validation_error">一部の入力は検証できませんでした。</string>
     <string name="question_input_required">この項目は必須です。</string>
+    <string name="update_head">更新が利用可能です</string>
+    <string name="update_available">=お使いのソフトウェアのバージョンが古くなっています。最新バージョン%1$sを今すぐダウンロードしますか？</string>
+    <string name="update_download">ダウンロード</string>
 </resources>
