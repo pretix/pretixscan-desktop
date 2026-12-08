@@ -97,6 +97,7 @@ fun MainScreen(
                         navHostController.navigate(route = Route.EventStats.route)
                     }
                 )
+                MainUpdateBanner(viewModel)
 
                 ScreenContentRoot {
                     TicketSearchBar(
@@ -122,6 +123,7 @@ fun MainScreen(
                 MainToolbar(
                     viewModel = viewModel
                 )
+                MainUpdateBanner(viewModel)
 
                 ScreenContentRoot {
                     TicketSearchBar(

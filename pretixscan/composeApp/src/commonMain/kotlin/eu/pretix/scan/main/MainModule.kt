@@ -9,7 +9,7 @@ import org.koin.dsl.module
 internal val mainModule
     get() = module {
         factory {
-            MainViewModel(get(), get(), get())
+            MainViewModel(get(), get(), get(), get())
         }
         factory {
             SelectEventListViewModel(get<EventManager>())

@@ -3,6 +3,7 @@ package eu.pretix.scan.main.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.pretix.desktop.app.sync.SyncRootService
+import eu.pretix.desktop.app.update.UpdateChecker
 import eu.pretix.desktop.cache.AppCache
 import eu.pretix.desktop.cache.DataStoreConfigStore
 import eu.pretix.desktop.cache.EventSelection
@@ -14,13 +15,15 @@ import eu.pretix.scan.tickets.data.DismissBehavior
 import eu.pretix.scan.tickets.data.ResultState
 import eu.pretix.scan.tickets.data.dismissBehavior
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
 import java.util.logging.Logger
 
 
 class MainViewModel(
     private val appConfig: DataStoreConfigStore,
     private val syncViewModel: SyncRootService,
-    private val appCache: AppCache
+    private val appCache: AppCache,
+    private val updateChecker: UpdateChecker
 ) : ViewModel() {
     private val log = Logger.getLogger("MainViewModel")
 
@@ -35,6 +38,9 @@ class MainViewModel(
         EventSelectionDisplay.Single(eventName = "", listName = "")
     )
     val eventSelectionDisplay = _eventSelectionDisplay.asStateFlow()
+
+    private val _availableUpdate = MutableStateFlow<String?>(null)
+    val availableUpdate: StateFlow<String?> = _availableUpdate.asStateFlow()
 
 
     private var lastEventSelectionBeforeBeginSelect: EventSelection? = null
@@ -54,6 +60,16 @@ class MainViewModel(
             .launchIn(viewModelScope)
 
         loadViewModel()
+
+        viewModelScope.launch {
+            updateChecker.availableUpdate()
+                .onSuccess { _availableUpdate.value = it }
+                .onFailure { log.warning("Update check failed: ${it.message}") }
+        }
+    }
+
+    fun dismissUpdateNotice() {
+        _availableUpdate.value = null
     }
 
     fun loadViewModel() {

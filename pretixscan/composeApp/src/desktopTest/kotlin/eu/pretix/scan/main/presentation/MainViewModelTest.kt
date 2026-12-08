@@ -1,15 +1,19 @@
 package eu.pretix.scan.main.presentation
 
 import eu.pretix.desktop.app.sync.SyncRootService
+import eu.pretix.desktop.app.update.UpdateChecker
 import eu.pretix.desktop.cache.AppCache
 import eu.pretix.desktop.cache.DataStoreConfigStore
 import eu.pretix.desktop.cache.EventSelection
 import eu.pretix.scan.tickets.data.ResultState
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.*
+import java.io.IOException
 import kotlin.test.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -18,6 +22,7 @@ class MainViewModelTest {
     private lateinit var appConfig: DataStoreConfigStore
     private lateinit var syncViewModel: SyncRootService
     private lateinit var appCache: AppCache
+    private lateinit var updateChecker: UpdateChecker
     private lateinit var viewModel: MainViewModel
 
     private val testDispatcher = StandardTestDispatcher()
@@ -39,10 +44,12 @@ class MainViewModelTest {
         appConfig = mockk(relaxed = true)
         syncViewModel = mockk(relaxed = true)
         appCache = mockk(relaxed = true)
+        updateChecker = mockk()
 
         every { appConfig.activeEvent } returns testEventSelection
         every { appConfig.scanType } returns "entry"
         every { appConfig.eventSelections } returns listOf(testEventSelection)
+        coEvery { updateChecker.availableUpdate() } returns Result.success(null)
     }
 
     @AfterTest
@@ -51,7 +58,7 @@ class MainViewModelTest {
     }
 
     private fun createViewModel(): MainViewModel {
-        return MainViewModel(appConfig, syncViewModel, appCache)
+        return MainViewModel(appConfig, syncViewModel, appCache, updateChecker)
     }
 
     @Test
@@ -334,5 +341,49 @@ class MainViewModelTest {
             ),
             (display as EventSelectionDisplay.Multiple).selections
         )
+    }
+
+    @Test
+    fun `availableUpdate exposes the newer version reported by the update check`() = runTest {
+        coEvery { updateChecker.availableUpdate() } returns Result.success("2.1.0")
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("2.1.0", viewModel.availableUpdate.value)
+    }
+
+    @Test
+    fun `availableUpdate is null when the app is up to date`() = runTest {
+        coEvery { updateChecker.availableUpdate() } returns Result.success(null)
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { updateChecker.availableUpdate() }
+        assertNull(viewModel.availableUpdate.value)
+    }
+
+    @Test
+    fun `availableUpdate is null when the update check fails`() = runTest {
+        coEvery { updateChecker.availableUpdate() } returns Result.failure(IOException("offline"))
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { updateChecker.availableUpdate() }
+        assertNull(viewModel.availableUpdate.value)
+        assertTrue(viewModel.uiState.value is MainUiState.ReadyToScan)
+    }
+
+    @Test
+    fun `dismissUpdateNotice hides the available update`() = runTest {
+        coEvery { updateChecker.availableUpdate() } returns Result.success("2.1.0")
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.dismissUpdateNotice()
+
+        assertNull(viewModel.availableUpdate.value)
     }
 }
