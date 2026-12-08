@@ -240,4 +240,7 @@
     <string name="settings_camera_auto">Auto</string>
     <string name="no_available_cameras">Keine Kamera verfügbar</string>
     <string name="migration_token_rejected">Die Verbindung aus der vorherigen Version von pretixSCAN ist nicht mehr gültig. Bitte verbinden Sie dieses Gerät erneut mit einem neuen Token aus Ihrem pretix-Veranstalterkonto.</string>
+    <string name="update_head">Update verfügbar</string>
+    <string name="update_available">Ihre Version dieser Software ist veraltet. Möchten Sie jetzt die neuste Version %1$s herunterladen?</string>
+    <string name="update_download">Herunterladen</string>
 </resources>

@@ -2,6 +2,7 @@ package eu.pretix.desktop.cache
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
+import eu.pretix.desktop.app.update.UpdateCheck
 import eu.pretix.desktop.webcam.data.VideoSource
 import eu.pretix.libpretixsync.api.PretixApi
 import eu.pretix.scan.tickets.data.BadgePrintPolicy
@@ -58,6 +59,11 @@ class DataStoreConfig(private val dataStore: DataStore<Preferences>) {
         val LAST_FAILED_SYNC = longPreferencesKey("last_failed_sync")
         val LAST_FAILED_SYNC_MSG = stringPreferencesKey("last_failed_sync_msg")
         val KNOWN_LIVE_EVENT_SLUGS = stringPreferencesKey("known_live_event_slugs_json")
+
+        // Update Check
+        val UPDATE_CHECK_TIME = longPreferencesKey("update_check_time")
+        val UPDATE_CHECK_VERSION = stringPreferencesKey("update_check_version")
+        val UPDATE_AVAILABLE_VERSION = stringPreferencesKey("update_available_version")
 
         // Mode Flags
         val OFFLINE_MODE = booleanPreferencesKey("offline_mode")
@@ -312,6 +318,29 @@ class DataStoreConfig(private val dataStore: DataStore<Preferences>) {
             slugs.toList()
         )
         dataStore.edit { it[PreferenceKeys.KNOWN_LIVE_EVENT_SLUGS] = jsonString }
+    }
+
+    // ============================================================
+    // Update Check
+    // ============================================================
+
+    suspend fun getUpdateCheck(): UpdateCheck? {
+        val prefs = dataStore.data.first()
+        val checkedAt = prefs[PreferenceKeys.UPDATE_CHECK_TIME] ?: return null
+        val checkedVersion = prefs[PreferenceKeys.UPDATE_CHECK_VERSION] ?: return null
+        return UpdateCheck(checkedAt, checkedVersion, prefs[PreferenceKeys.UPDATE_AVAILABLE_VERSION])
+    }
+
+    suspend fun setUpdateCheck(value: UpdateCheck) {
+        dataStore.edit { prefs ->
+            prefs[PreferenceKeys.UPDATE_CHECK_TIME] = value.checkedAt
+            prefs[PreferenceKeys.UPDATE_CHECK_VERSION] = value.checkedVersion
+            if (value.availableVersion != null) {
+                prefs[PreferenceKeys.UPDATE_AVAILABLE_VERSION] = value.availableVersion
+            } else {
+                prefs.remove(PreferenceKeys.UPDATE_AVAILABLE_VERSION)
+            }
+        }
     }
 
     // ============================================================
